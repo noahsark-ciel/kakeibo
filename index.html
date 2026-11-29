@@ -777,8 +777,8 @@ function viewSheet(){
   return `<div class="sheet-bg" data-act="close-sheet"></div>
   <form class="sheet modal" id="quick-form" role="dialog" aria-modal="true" aria-label="支出を追加"><div class="in">
    <div style="display:flex;justify-content:space-between;align-items:center"><h3>支出を追加</h3><button type="button" class="link" data-act="close-sheet">閉じる</button></div>
-   <div class="box"><input id="q-name" placeholder="品目（例：スギ薬局）" autocomplete="off"></div>
-   <div class="box"><input id="q-amt" class="num" inputmode="decimal" placeholder="金額" autocomplete="off" style="text-align:left"></div>
+   <div class="box"><input id="q-name" value="${esc(s.name||'')}" placeholder="品目（例：スギ薬局）" autocomplete="off"></div>
+   <div class="box"><input id="q-amt" value="${esc(s.amt||'')}" class="num" inputmode="decimal" placeholder="金額" autocomplete="off" style="text-align:left"></div>
    <div class="pick acc" role="group" aria-label="引落元の口座"><span class="hint" style="width:100%;margin:0">引落元</span>${accBtns('',s.acc,'pick-acc')}</div>
    <div class="pick" role="group" aria-label="予算"><span class="hint" style="width:100%;margin:0">予算</span>${envs.map(({e,i})=>`<button type="button" data-act="pick-env" data-env="${i}" aria-pressed="${s.env===i}">${esc(e.name)}</button>`).join('')}<button type="button" data-act="pick-env" data-env="-1" aria-pressed="${s.env===-1}">予算外</button></div>
    <button class="btn solid" style="padding:14px" type="submit">${esc(S.months[id].label)} の ${esc(s.env===-1?'予算外':m.envelopes[s.env]?.name||'')} に追加</button>
@@ -792,7 +792,7 @@ function viewTransfer(){
    <div style="display:flex;justify-content:space-between;align-items:center"><h3>口座間を移動</h3><button type="button" class="link" data-act="transfer-close">閉じる</button></div>
    <div class="pick acc" role="group" aria-label="移動元の口座"><span class="hint" style="width:100%;margin:0">移動元</span>${accBtns('',t.from,'pick-tfrom')}</div>
    <div class="pick acc" role="group" aria-label="移動先の口座"><span class="hint" style="width:100%;margin:0">移動先</span>${accBtns('',t.to,'pick-tto')}</div>
-   <div class="box"><input id="t-amt" class="num" inputmode="decimal" placeholder="金額" autocomplete="off" style="text-align:left"></div>
+   <div class="box"><input id="t-amt" value="${esc(t.amt||'')}" class="num" inputmode="decimal" placeholder="金額" autocomplete="off" style="text-align:left"></div>
    <button class="btn solid" style="padding:14px" type="submit">移動する</button>
   </div></form>`;
 }
@@ -862,6 +862,8 @@ let press=null;
 document.addEventListener('pointerdown',e=>{const t=e.target.closest?.('.fund-title');press=t&&e.pointerType!=='mouse'?{id:t.dataset.fund,x:e.clientX,y:e.clientY,at:Date.now()}:null});
 document.addEventListener('pointerup',e=>{const p=press;press=null;if(p&&Date.now()-p.at>=500&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<10)renameFund(p.id)});
 document.addEventListener('focusout',e=>{if(!e.target.matches?.('.fund-rename'))return;S.ui.renameFund=null;setTimeout(()=>render(),0)});
+/* 入力ダイアログの文字は、画面を描き直しても消えないよう控えておく */
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='q-name'&&S.ui.sheet)S.ui.sheet.name=e.target.value;else if(id==='q-amt'&&S.ui.sheet)S.ui.sheet.amt=e.target.value;else if(id==='t-amt'&&S.ui.transfer)S.ui.transfer.amt=e.target.value});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ui.confirm){S.ui.confirm=null;render(true);return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('div.ev-row[data-act]')){e.preventDefault();e.target.click();return}if(e.key==='Enter'&&e.target.matches('#app input')){e.target.blur()}});
 
 /* ---------- actions ---------- */

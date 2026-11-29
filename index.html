@@ -48,6 +48,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px calc(var(--tabh) + 96px + env(safe-area-inset-bottom,0px))}
 .num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 h1{font-family:var(--font-display);font-size:14px;font-weight:800;color:var(--sub);margin:0;letter-spacing:.08em}
+.grp{margin:4px 4px 0;padding-bottom:6px;border-bottom:2px solid var(--accent);font-family:var(--font-display);font-size:17px;font-weight:800;letter-spacing:.06em}
+.grp small{display:block;font-family:var(--font-body,inherit);font-size:12px;font-weight:400;color:var(--sub);letter-spacing:0}
 h2{font-family:var(--font-display);font-size:14px;font-weight:800;color:var(--sub);margin:22px 4px 8px;letter-spacing:.1em;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .sticky-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);margin:-12px 0 0;padding:12px 0 10px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -88,10 +90,6 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .plan-amt-ed{width:96px;padding-left:8px!important}
 .plan-del{width:28px;padding-left:4px!important}
 .plan-tbl td input{padding:4px 0}
-.plan-sum{margin-top:10px;display:grid;gap:2px;font-size:13px;color:var(--sub)}
-.plan-sum div{display:flex;justify-content:space-between;gap:8px}
-.plan-sum b{font-weight:500;color:var(--ink)}
-.plan-sum p{margin:4px 0 0;font-size:12px;text-align:right}
 .src-pick{justify-self:end;display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
 .src-btn{font-size:11px;padding:3px 10px;border-radius:999px;color:var(--sub)}
 .src-btn.on{background:var(--accent);color:var(--card);font-weight:700}
@@ -696,7 +694,8 @@ function viewFixed(){
   const annual=sum(d.annual||[],x=>annualOf(x)),monthly=sum(d.monthly||[],x=>x.a),car=sum(d.car||[],x=>annualOf(x));
   const list=(key,whenLabel)=>`<div class="panel">${(d[key]||[]).map((x,i)=>`<div class="item" style="grid-template-columns:${whenLabel?'92px ':''}1fr 96px 28px">${whenLabel?txtIn(P,`${key}.${i}.when`,x.when,`placeholder="${whenLabel}" aria-label="${whenLabel}" style="font-size:13px;color:var(--sub)"`):''}${txtIn(P,`${key}.${i}.n`,x.n,'aria-label="項目"')}${numIn(P,`${key}.${i}.a`,x.a,'aria-label="金額"')}${delBtn(P,key,i)}</div>`).join('')}</div>`;
   return `
-  <h2 style="margin-top:32px">毎月カード払い（月割りしない） <button class="link" data-act="add-fixed" data-k="monthly">＋ 追加</button></h2>${list('monthly','').replace(/<\/div>$/,`<div class="kv"><label style="font-weight:700;color:var(--ink)">合計（毎月）</label><span class="num" style="text-align:right;font-size:17px;font-weight:500;padding:8px 34px 8px 0">${yen(monthly)}</span></div></div>`)}
+  <div class="grp" style="margin-top:36px">月割りしない<small>毎月そのまま払うもの</small></div>
+  <h2 style="margin-top:12px">毎月カード払い <button class="link" data-act="add-fixed" data-k="monthly">＋ 追加</button></h2>${list('monthly','').replace(/<\/div>$/,`<div class="kv"><label style="font-weight:700;color:var(--ink)">合計（毎月）</label><span class="num" style="text-align:right;font-size:17px;font-weight:500;padding:8px 34px 8px 0">${yen(monthly)}</span></div></div>`)}
 `;
 }
 function everyOf(x){if(n(x.every)>=1)return n(x.every);const m=/(\d+)\s*年に\s*1\s*回/.exec(x.when||'');return m?Math.max(1,+m[1]):1}
@@ -704,10 +703,7 @@ function annualOf(x){const ev=everyOf(x);return x.unit==='month'?n(x.a)*12/ev:n(
 function cycleText(x){const ev=everyOf(x);return x.unit==='month'?(ev===1?'毎月':`${ev}か月ごと`):(ev===1?'毎年':`${ev}年ごと`)}
 const planKey=fid=>fid==='car'?'car':fid==='net'?'annual':fid;
 const hasDef=f=>f.def!==undefined&&f.def!==null&&f.def!=='';
-const defTsumi=f=>hasDef(f)?n(f.def):getTsumi(f.id);
 function newTsumi(list){const out=clone(list||[]);(S.one.funds?.funds||[]).filter(hasDef).forEach(f=>{const t=out.find(x=>x.fund===f.id);if(t)t.amount=n(f.def);else out.push({fund:f.id,name:f.name,amount:n(f.def)})});return out}
-function planSum(){const fx=S.one.fixed||{},funds=S.one.funds?.funds||[];const year=sum(funds,f=>sum(fx[planKey(f.id)]||[],x=>annualOf(x))),mo=year/12,ts=sum(funds,f=>defTsumi(f)),diff=ts-mo;
-  return `<h2>支払い予定の合計</h2><div class="panel" style="padding-block:12px"><div class="plan-sum" style="margin-top:0"><div><span>年間の目安</span><b class="num">${yen(year)}</b></div><div><span>毎月の目安（年間÷12）</span><b class="num">${yen(mo)}</b></div><div><span>毎月の積立（すべての合計）</span><b class="num">${yen(ts)}</b></div><div><span>いま貯まっている額（すべての合計）</span><b class="num">${yen(fundsTotal())}</b></div><p class="${diff<0?'neg':'hint'}">${diff<0?`積立が毎月 ${yen(-diff)}円 足りません`:`積立は毎月 ${yen(diff)}円 の余裕があります`}</p></div></div>`}
 function getTsumi(fid){const id=monthIds()[0];const t=id&&(S.months[id].tsumitate||[]).find(x=>x.fund===fid);return t?n(t.amount):0}
 function viewTrips(){
   const trips=S.one.trips?.trips||[];
@@ -751,9 +747,9 @@ function viewFunds(){
       ${op?`<div class="plan-edit-bar"><button class="link" data-act="open" data-k="planEdit-${f.id}">${ed?'完了':'編集'}</button></div>`:''}${op?(ed?`<div class="plan-list">${pl.map((x,i)=>`<div class="prow"><div class="prow-top">${txtIn(FP,`${PK}.${i}.n`,x.n,'placeholder="項目" aria-label="項目"')}${numIn(FP,`${PK}.${i}.a`,x.a,'aria-label="金額"')}${delBtn(FP,PK,i)}</div><div class="prow-cyc"><select class="sel" data-doc="${FP}" data-key="${PK}.${i}.every" data-t="int" aria-label="間隔">${[...Array(12)].map((_,k)=>`<option value="${k+1}" ${everyOf(x)===k+1?'selected':''}>${k+1}</option>`).join('')}</select><select class="sel" data-doc="${FP}" data-key="${PK}.${i}.unit" data-t="text" aria-label="単位"><option value="year" ${x.unit!=='month'?'selected':''}>年ごと</option><option value="month" ${x.unit==='month'?'selected':''}>か月ごと</option></select>${txtIn(FP,`${PK}.${i}.when`,x.when,'placeholder="時期メモ（例：5月）" aria-label="時期メモ" style="font-size:12px;color:var(--sub)"')}<span class="prow-mo num">月 ${yen(annualOf(x)/12)}</span></div></div>`).join('')||'<p class="hint" style="font-size:12px">支払い予定はまだありません</p>'}</div><div style="text-align:right;margin-top:4px"><button class="link" data-act="add-fixed" data-k="${PK}">＋ 支払い予定を追加</button></div>`:`<div class="plan-list">${pl.map(x=>`<div class="prow"><div class="prow-ro"><span class="prow-name">${esc(x.n||'（無題）')}</span><span class="num">${yen(x.a)}</span></div><div class="prow-ro sub"><span>${esc(cycleText(x))}${x.when?` ・ ${esc(x.when)}`:''}</span><span class="num">月 ${yen(annualOf(x)/12)}</span></div></div>`).join('')||'<p class="hint" style="font-size:12px">支払い予定はまだありません</p>'}</div>`):''}</div>`})()}
       ${f.id==='car'||f.id==='net'?'':`<div class="kv"><label>名前</label>${txtIn(P,`funds.${fi}.name`,f.name,'style="text-align:right" aria-label="積立の名前"')}</div><div style="text-align:right"><button class="del" style="width:auto;padding:0 8px;font-size:12px" data-act="del-fund" data-f="${fi}">この積立を削除</button></div>`}
     </div>`}).join('');
-  return `${fs.replace('<h2>','<h2 style="margin-top:4px">')}
+  return `<div class="grp">月割り<small>毎月積み立てて、支払いに備えるもの</small></div>
+  ${fs.replace('<h2>','<h2 style="margin-top:12px">')}
   <div style="margin-top:8px;text-align:right"><button class="link" data-act="add-fund">＋ 積立を追加</button></div>
-  ${planSum()}
   <p class="foot-note">既定の積立額は、新しく作る月の積立欄に入ります。月ごとの金額は「月」タブで変えられ、その金額が残高に足されます。支払ったときは「＋ 支払い」で記録してください。</p>
   ${viewFixed()}`;
 }
